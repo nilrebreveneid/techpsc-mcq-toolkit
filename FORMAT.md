@@ -39,6 +39,16 @@ Question text is normalized to NFC, lowercase and single whitespace for duplicat
 checks. Original text is never modified. Identical text with different diagrams
 can produce a warning: image-aware question identity is not supported yet.
 
+## Editor schema
+
+`--print-schema` prints a standalone JSON Schema (draft 2020-12) for the default
+format, without reading any files. It checks the required fields, nonblank text,
+four distinct options and the zero-based answer range. Unknown metadata is allowed.
+
+Keep running the validator for normalized duplicates, unique IDs, matching
+`q` and `question` values, explanation warnings and custom settings such as
+`--options` or `--expected`. The schema is not a replacement for these checks.
+
 ## Optional topic-coherence keywords
 
 Pass `--topic-keywords path/to/keywords.json` to check whether each matched bank

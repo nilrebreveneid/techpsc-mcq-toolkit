@@ -22,6 +22,26 @@ test('help and invalid arguments have stable exit codes', () => {
     assert.equal(run(...args).status, 2);
   }
 });
+test('--print-schema exports the standalone default bank contract', () => {
+  const result = run('--print-schema');
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, '');
+  assert.equal(result.stdout, run('--print-schema').stdout);
+  const schema = JSON.parse(result.stdout);
+  assert.deepEqual(schema.required, ['questions']);
+  const questions = schema.properties.questions;
+  assert.equal(questions.minItems, 1);
+  const item = questions.items;
+  assert.deepEqual(item.required, ['options', 'answer']);
+  assert.deepEqual(item.anyOf, [{ required: ['question'] }, { required: ['q'] }]);
+  assert.equal(item.properties.options.minItems, 4);
+  assert.equal(item.properties.options.maxItems, 4);
+  assert.equal(item.properties.options.uniqueItems, true);
+  assert.equal(item.properties.answer.minimum, 0);
+  assert.equal(item.properties.answer.maximum, 3);
+  assert.equal(run('--print-schema', 'bank.json').status, 2);
+  assert.equal(run('--options', '2', '--print-schema').status, 2);
+});
 test('bundled English and Nepali examples pass', () => {
   const result = spawnSync(process.execPath,
     [join(root, 'scripts', 'check-valid-examples.mjs')], { encoding: 'utf8' });

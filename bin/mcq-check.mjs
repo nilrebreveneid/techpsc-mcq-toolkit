@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 import { lstat, readdir, open } from 'node:fs/promises';
 import { basename, extname, join, relative, resolve } from 'node:path';
+import { bankSchema } from '../src/schema.mjs';
 import { validateCollection, summarize } from '../src/validator.mjs';
 
 const HELP = `TechPSC MCQ Toolkit — local JSON validation
 Usage: node bin/mcq-check.mjs <file.json|directory> [options]
+       node bin/mcq-check.mjs --print-schema
+  --print-schema       Print the default question bank JSON Schema and exit
   --options N          Required options per question (2–100; default 4)
   --expected N         Required question count per file
   --topic-keywords F   Enable topic coherence checks using keyword mapping JSON
@@ -107,8 +110,13 @@ async function readJson(path) {
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  if (args.length === 1 && args[0] === '--print-schema') {
+    console.log(JSON.stringify(bankSchema, null, 2));
+    return;
+  }
   let config;
-  try { config = parseArgs(process.argv.slice(2)); }
+  try { config = parseArgs(args); }
   catch (error) { console.error(error.message); process.exitCode = 2; return; }
   if (config.help) { console.log(HELP); return; }
   try {

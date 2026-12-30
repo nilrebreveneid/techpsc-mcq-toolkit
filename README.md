@@ -32,6 +32,19 @@ node scripts/check-valid-examples.mjs
 node bin/mcq-check.mjs /path/to/question-banks --fail-on-warnings
 ```
 
+## Editor validation
+
+To get a JSON Schema for the default four-option format, run this standalone
+command without a question bank:
+
+```sh
+node bin/mcq-check.mjs --print-schema > mcq.schema.json
+```
+
+Associate the saved schema with your files in your editor. Keep the schema
+outside directories that you pass to the CLI for recursive validation.
+See [the format guide](FORMAT.md#editor-schema) for the limits of editor checks.
+
 ## Quick example
 
 ```text
