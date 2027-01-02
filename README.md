@@ -99,6 +99,23 @@ relative filenames and question locations, not the original question/option
 contents or answer values. Filenames may still reveal information: review reports
 before sharing them.
 
+## Per-file summary
+
+Use `--format summary` to find banks that need attention without printing
+individual diagnostics:
+
+```text
+$ node bin/mcq-check.mjs examples/topic-coherence --format summary --topic-keywords examples/topic-coherence/keywords.json
+Questions  Errors  Warnings  File
+        4       0         0  "geometry-ok.json"
+        4       0         1  "geometry-scrambled.json"
+```
+
+Each row ends with a JSON-quoted relative filename. An unreadable or malformed
+file counts as zero questions and one error. Informational entries from
+`--verbose` do not count as warnings. Exit codes and `--fail-on-warnings`
+work the same as in the default text and JSON reports.
+
 ## Exit codes
 
 | Code | Meaning |

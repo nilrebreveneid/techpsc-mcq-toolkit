@@ -146,3 +146,51 @@ test('oversized file is rejected before full parsing', async t => {
   assert.equal(result.status, 2);
   assert.match(result.stdout, /INPUT_ERROR/);
 });
+
+test('summary shows only per-file counts and relative names, including cross-file warnings', async t => {
+  const directory = await fixture(t);
+  await mkdir(join(directory, 'nested'));
+  await writeFile(join(directory, 'first.json'), JSON.stringify(valid));
+  await writeFile(join(directory, 'nested', 'नेपाली quiz.json'), JSON.stringify({ questions: [
+    valid.questions[0],
+    { question: 'Private sample?', options: ['Private option', 'B', 'C', 'D'], answer: 99 }
+  ] }));
+  const result = run(directory, '--format', 'summary');
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(result.stdout.trimEnd().split(/\r?\n/), [
+    'Questions  Errors  Warnings  File',
+    '        1       0         0  "first.json"',
+    '        2       1         1  "nested/नेपाली quiz.json"'
+  ]);
+});
+
+test('summary counts warnings but not verbose topic info or keyword maps', async t => {
+  const directory = await fixture(t);
+  const keywords = join(directory, 'keywords.json');
+  await writeFile(keywords, JSON.stringify({ 'quiz.json': ['unmatched'] }));
+  await writeFile(join(directory, 'quiz.json'), JSON.stringify(valid));
+  const args = [directory, '--format', 'summary', '--topic-keywords', keywords, '--verbose'];
+  const result = run(...args);
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.stdout.trimEnd().split(/\r?\n/), [
+    'Questions  Errors  Warnings  File',
+    '        1       0         1  "quiz.json"'
+  ]);
+  const strict = run(...args, '--fail-on-warnings');
+  assert.equal(strict.status, 1);
+  assert.equal(strict.stdout, result.stdout);
+});
+
+test('summary includes unreadable input as one error without printing its contents', async t => {
+  const directory = await fixture(t);
+  const broken = join(directory, 'broken.json');
+  await writeFile(broken, '{ PRIVATE_CONTENT');
+  const result = run(broken, '--format', 'summary');
+  assert.equal(result.status, 2);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(result.stdout.trimEnd().split(/\r?\n/), [
+    'Questions  Errors  Warnings  File',
+    '        0       1         0  "broken.json"'
+  ]);
+});

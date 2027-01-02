@@ -11,7 +11,7 @@ Usage: node bin/mcq-check.mjs <file.json|directory> [options]
   --min-topic-match N  Minimum topic keyword match ratio from 0 to 1 (default 0.5)
   --style-checks       Enable answer-position and option-length warnings
   --verbose            Include per-question topic mismatch indexes
-  --format text|json   Output format (default text)
+  --format FORMAT      text (default), json, or summary (counts per file)
   --fail-on-warnings   Exit 1 for warnings as well as errors
   --help               Show help
 Exit codes: 0 passed, 1 validation failed, 2 usage or input error.
@@ -33,7 +33,7 @@ function parseArgs(args) {
       const value = args[++i];
       if (value === undefined) throw new Error(`${arg} requires a value.`);
       if (arg === '--format') {
-        if (!['text', 'json'].includes(value)) throw new Error('--format must be text or json.');
+        if (!['text', 'json', 'summary'].includes(value)) throw new Error('--format must be text, json, or summary.');
         config.format = value;
       } else if (arg === '--topic-keywords') {
         config.topicKeywordsPath = value;
@@ -62,6 +62,17 @@ function isValidTopicKeywords(value) {
   return entries.length > 0 && entries.every(([pattern, keywords]) =>
     pattern.trim().length > 0 && Array.isArray(keywords) && keywords.length > 0 &&
     keywords.every(keyword => typeof keyword === 'string' && keyword.trim().length > 0));
+}
+
+function formatSummary(files) {
+  const lines = ['Questions  Errors  Warnings  File'];
+  for (const entry of files) {
+    const { questionCount, errors, warnings } = summarize([entry]);
+    const counts = [String(questionCount).padStart(9), String(errors).padStart(6), String(warnings).padStart(8)];
+    // Quoting keeps a filename containing a tab or newline on one row.
+    lines.push([...counts, JSON.stringify(entry.file)].join('  '));
+  }
+  return lines.join('\n');
 }
 
 async function collect(input) {
@@ -152,6 +163,7 @@ async function main() {
     const validated = validateCollection(documents, config);
     const report = summarize([...validated.files, ...failures].sort((a, b) => a.file.localeCompare(b.file)));
     if (config.format === 'json') console.log(JSON.stringify(report, null, 2));
+    else if (config.format === 'summary') console.log(formatSummary(report.files));
     else {
       console.log(`${report.fileCount} files · ${report.questionCount} questions · ${report.errors} errors · ${report.warnings} warnings`);
       for (const file of report.files) for (const issue of file.issues) {

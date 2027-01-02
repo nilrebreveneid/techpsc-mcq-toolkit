@@ -21,7 +21,7 @@ JSON file(s) -> CLI input collection/parsing -> validateCollection()
                                            -> validateQuiz()
                                           -> optional topic/style checks
                                            -> summarize()
-                                           -> text or JSON report + exit code
+                                           -> text, JSON or per-file summary report + exit code
 ```
 
 - `src/validator.mjs` implements settings validation, single-quiz checks,
